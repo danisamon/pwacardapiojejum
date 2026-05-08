@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="theme-color" content="#ff6b35">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Jejum 5em7 - 2 Semanas</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:Inter,sans-serif;background:linear-gradient(135deg,#fef6f1,#fff8f3);min-height:100vh;color:#1f2937;padding-bottom:60px}
+.header{background:linear-gradient(135deg,#ff6b35,#f7931e);color:white;padding:24px 16px 32px;box-shadow:0 10px 15px -3px rgba(0,0,0,.1)}
+.container{max-width:42rem;margin:0 auto}
+.card{background:rgba(255,255,255,.9);backdrop-filter:blur(10px);border:1px solid rgba(255,107,53,.1);border-radius:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.week-sel{display:flex;gap:12px}
+.week-btn{flex:1;padding:12px 16px;border-radius:12px;font-weight:600;border:none;cursor:pointer;transition:all .2s}
+.week-active{background:linear-gradient(135deg,#ff6b35,#f7931e);color:white;box-shadow:0 10px 15px -3px rgba(0,0,0,.1)}
+.week-inactive{background:white;color:#374151;border:2px solid #e5e7eb}
+.day-sel{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.day-btn{position:relative;aspect-ratio:1;border-radius:12px;font-weight:700;border:none;cursor:pointer;font-size:16px;transition:all .2s}
+.day-active{background:linear-gradient(135deg,#ff6b35,#f7931e);color:white;transform:scale(1.1)}
+.day-inactive{background:white;color:#374151;border:2px solid #e5e7eb}
+.checkbox{appearance:none;width:24px;height:24px;border:2px solid #ff6b35;border-radius:6px;cursor:pointer;position:relative}
+.checkbox:checked{background:#ff6b35}
+.checkbox:checked::after{content:'✓';position:absolute;color:white;font-size:16px;top:50%;left:50%;transform:translate(-50%,-50%)}
+.meal-head{padding:16px;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
+.meal-det{display:none;border-top:1px solid #f3f4f6;padding:16px}
+.meal-det.show{display:block}
+.food{padding:12px;border-radius:12px;border:1px solid;margin-bottom:8px}
+.food-rep{border-color:#fed7aa;background:rgba(255,237,213,.5);cursor:pointer}
+.food-rep:active{background:#ffedd5}
+.food-static{border-color:#e5e7eb;background:#f9fafb}
+.modal{display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);align-items:flex-end;justify-content:center}
+.modal.show{display:flex;animation:fadeIn .3s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal-content{background:white;border-radius:24px 24px 0 0;width:100%;max-height:85vh;overflow:hidden;animation:slideUp .3s}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@media(min-width:640px){.modal{align-items:center}.modal-content{border-radius:24px;max-width:28rem}}
+</style>
+</head>
+<body>
+<div class="header">
+<div class="container">
+<h1 style="font-family:'Playfair Display',serif;font-size:30px;font-weight:700;margin-bottom:8px">Jejum 5em7</h1>
+<p style="font-size:14px;opacity:.9">Plano completo de 2 semanas</p>
+<div style="margin-top:16px;background:rgba(255,255,255,.2);border-radius:999px;padding:4px">
+<div style="background:white;border-radius:999px;height:8px">
+<div id="prog" style="background:#ea580c;height:100%;width:0%;transition:width .5s;border-radius:999px"></div>
+</div>
+<p id="progtxt" style="font-size:12px;margin-top:8px;opacity:.75;text-align:center">0 de 44 refeições (0%)</p>
+</div>
+</div>
+</div>
+
+<div class="container" style="padding:0 16px;margin-top:-16px">
+<div class="week-sel" id="week-sel"></div>
+</div>
+
+<div class="container" style="padding:0 16px;margin-top:16px">
+<div class="card">
+<div style="padding:16px">
+<div style="display:flex;gap:8px;margin-bottom:12px">
+<span>📅</span>
+<h3 style="font-weight:600">Dias da semana <span id="week-label">1</span></h3>
+</div>
+<div id="days" class="day-sel"></div>
+</div>
+</div>
+</div>
+
+<div class="container" style="padding:0 16px;margin-top:16px">
+<div class="card">
+<div style="padding:24px;border-bottom:1px solid #f3f4f6">
+<h3 style="font-family:'Playfair Display',serif;font-size:24px;font-weight:700">
+Semana <span id="curr-week">1</span> - Dia <span id="dnum">1</span>
+</h3>
+<div id="dinfo" style="font-size:14px;color:#4b5563;margin-top:4px"></div>
+<div style="margin-top:12px;background:#e5e7eb;border-radius:999px;height:8px">
+<div id="dprog" style="background:linear-gradient(135deg,#ff6b35,#f7931e);height:100%;width:0%;transition:width .5s;border-radius:999px"></div>
+</div>
+<p id="dprogtxt" style="font-size:12px;margin-top:4px;text-align:center;color:#6b7280"></p>
+</div>
+<div id="meals" style="padding:16px"></div>
+</div>
+
+<div class="card" style="border-left:4px solid #ea580c;margin-top:24px">
+<div style="padding:24px;display:flex;gap:12px">
+<span style="font-size:20px">💡</span>
+<div>
+<h4 style="font-weight:bold;margin-bottom:8px">Dica importante</h4>
+<p style="font-size:14px;color:#374151;line-height:1.6">
+Toque em qualquer alimento com substituições disponíveis (🔄) para ver as opções equivalentes. Vegetais são opcionais e podem ser consumidos à vontade.
+</p>
+</div>
+</div>
+</div>
+</div>
+
+<div id="modal" class="modal" onclick="closeModal()">
+<div class="modal-content" onclick="event.stopPropagation()">
+<div style="background:linear-gradient(135deg,#ff6b35,#f7931e);color:white;padding:24px">
+<div style="display:flex;justify-content:space-between">
+<div><h3 style="font-size:20px;font-weight:700;margin-bottom:4px">Substituições</h3>
+<p id="mfn" style="font-size:14px;opacity:.9"></p></div>
+<button onclick="closeModal()" style="padding:8px;background:rgba(255,255,255,.2);border:none;border-radius:50%;cursor:pointer;color:white;font-size:20px;width:36px;height:36px">✕</button>
+</div>
+</div>
+<div style="padding:24px;border-bottom:2px solid #ffedd5;background:#fff7ed">
+<div style="display:flex;gap:12px">
+<span style="font-size:20px">✓</span>
+<div><p style="font-weight:600">Opção Original</p>
+<p id="mfa" style="font-size:14px;color:#4b5563"></p></div>
+</div>
+</div>
+<div id="subs" style="overflow-y:auto;max-height:calc(85vh - 180px);padding:16px"></div>
+</div>
+</div>
+
+<script>
+const WEEK1_DAYS=[
+{day:1,fasting:14,count:4,meals:[
+{name:'Lanche Manhã',time:'10:00',carbs:false,cal:'200-250',foods:[
+{name:'2 ovos mexidos',amt:'2 un',subs:[{name:'Frango cozido',amt:'100g'},{name:'Carne magra',amt:'100g'},{name:'Peixe',amt:'120g'},{name:'Queijo cottage',amt:'100g'}]},
+{name:'30g bacon',amt:'30g',subs:[{name:'Azeite',amt:'19g'},{name:'Nozes',amt:'26g'},{name:'Amêndoas',amt:'30g'}]},
+{name:'Vegetais',amt:'À vontade',subs:[]}
+]},
+{name:'Almoço',time:'13:00',carbs:true,cal:'350-400',foods:[
+{name:'100g frango',amt:'100g',subs:[{name:'Carne magra',amt:'100g'},{name:'Peixe',amt:'120g'},{name:'2 ovos',amt:'2 un'}]},
+{name:'120g arroz integral',amt:'120g',subs:[{name:'Batata-doce',amt:'80-90g'},{name:'Quinoa',amt:'60g'},{name:'Feijão',amt:'70-75g'},{name:'Maçã',amt:'130g'}]},
+{name:'1 col azeite',amt:'5g',subs:[{name:'Óleo coco',amt:'5g'}]}
+]},
+{name:'Lanche Tarde',time:'16:00',carbs:true,cal:'200-300',foods:[
+{name:'100g iogurte',amt:'100g',subs:[{name:'Cottage',amt:'100g'},{name:'Nozes',amt:'26g'}]},
+{name:'1 fruta',amt:'130g',subs:[{name:'Banana',amt:'75-80g'},{name:'Mamão',amt:'160g'},{name:'Morangos',amt:'200g'}]}
+]},
+{name:'Jantar',time:'20:00',carbs:false,cal:'300',foods:[
+{name:'120g peixe',amt:'120g',subs:[{name:'Frango',amt:'100g'},{name:'Carne',amt:'100g'}]},
+{name:'Vegetais',amt:'150g',subs:[]}
+]}
+]},
+{day:2,fasting:16,count:3,meals:[
+{name:'Almoço',time:'12:00',carbs:true,cal:'450',foods:[
+{name:'4 ovos',amt:'4 un',subs:[{name:'200g frango',amt:'200g'},{name:'200g carne',amt:'200g'}]},
+{name:'90g batata doce',amt:'90g',subs:[{name:'Arroz',amt:'60g'},{name:'Feijão',amt:'70-75g'}]},
+{name:'1 col azeite',amt:'5g',subs:[{name:'Nozes',amt:'7g'}]}
+]},
+{name:'Lanche',time:'15:00',carbs:true,cal:'350',foods:[
+{name:'100g frango',amt:'100g',subs:[{name:'Peixe',amt:'120g'},{name:'2 ovos',amt:'2 un'}]},
+{name:'90g batata-doce',amt:'90g',subs:[{name:'Arroz',amt:'60g'},{name:'Maçã',amt:'130g'}]}
+]},
+{name:'Jantar',time:'20:00',carbs:false,cal:'350-400',foods:[
+{name:'120g peixe',amt:'120g',subs:[{name:'Frango',amt:'100g'}]},
+{name:'1 col.sopa azeite',amt:'15g',subs:[{name:'Nozes',amt:'26g'}]}
+]}
+]},
+{day:3,fasting:16,count:3,meals:[
+{name:'Almoço',time:'12:00',carbs:true,cal:'450',foods:[
+{name:'4 ovos',amt:'4 un',subs:[{name:'200g frango',amt:'200g'}]},
+{name:'90g batata doce',amt:'90g',subs:[{name:'Arroz',amt:'60g'}]},
+{name:'1 col azeite',amt:'5g',subs:[{name:'Nozes',amt:'7g'}]}
+]},
+{name:'Lanche',time:'15:00',carbs:true,cal:'350',foods:[
+{name:'100g frango',amt:'100g',subs:[{name:'Peixe',amt:'120g'}]},
+{name:'90g batata-doce',amt:'90g',subs:[{name:'Arroz',amt:'60g'}]}
+]},
+{name:'Jantar',time:'20:00',carbs:false,cal:'350-400',foods:[
+{name:'120g peixe',amt:'120g',subs:[{name:'Frango',amt:'100g'}]},
+{name:'1 col.sopa azeite',amt:'15g',subs:[{name:'Nozes',amt:'26g'}]}
+]}
+]},
+{day:4,fasting:18,count:2,meals:[
+{name:'Almoço',time:'13:00',carbs:false,cal:'450',foods:[
+{name:'3 ovos',amt:'3 un',subs:[{name:'150g frango',amt:'150g'}]},
+{name:'100g frango',amt:'100g',subs:[{name:'Carne',amt:'100g'}]},
+{name:'1 col azeite',amt:'5g',subs:[{name:'Nozes',amt:'7g'}]}
+]},
+{name:'Jantar',time:'19:00',carbs:false,cal:'400',foods:[
+{name:'2 ovos',amt:'2 un',subs:[{name:'100g frango',amt:'100g'}]},
+{name:'100g frango',amt:'100g',subs:[{name:'Peixe',amt:'120g'}]},
+{name:'1 col azeite',amt:'5g',subs:[{name:'Nozes',amt:'7g'}]}
+]}
+]},
+{day:5,fasting:18,count:2,meals:[
+{name:'Almoço',time:'13:00',carbs:false,cal:'450',foods:[
+{name:'3 ovos',amt:'3 un',subs:[{name:'150g frango',amt:'150g'}]},
+{name:'100g frango',amt:'100g',subs:[{name:'Carne',amt:'100g'}]},
+{name:'1 col azeite',amt:'5g',subs:[{name:'Nozes',amt:'7g'}]}
+]},
+{name:'Jantar',time:'19:00',carbs:false,cal:'400',foods:[
+{name:'2 ovos',amt:'2 un',subs:[{name:'100g frango',amt:'100g'}]},
+{name:'100g frango',amt:'100g',subs:[{name:'Peixe',amt:'120g'}]},
+{name:'1 col azeite',amt:'5g',subs:[{name:'Nozes',amt:'7g'}]}
+]}
+]},
+{day:6,fasting:20,count:2,meals:[
+{name:'Almoço',time:'14:00',carbs:false,cal:'450',foods:[
+{name:'3 ovos',amt:'3 un',subs:[{name:'150g frango',amt:'150g'}]},
+{name:'100g frango',amt:'100g',subs:[{name:'Carne',amt:'100g'}]},
+{name:'1 col azeite',amt:'5g',subs:[{name:'Nozes',amt:'7g'}]}
+]},
+{name:'Jantar',time:'18:00',carbs:false,cal:'400',foods:[
+{name:'2 ovos',amt:'2 un',subs:[{name:'100g frango',amt:'100g'}]},
+{name:'100g frango',amt:'100g',subs:[{name:'Peixe',amt:'120g'}]},
+{name:'1 col azeite',amt:'5g',subs:[{name:'Nozes',amt:'7g'}]}
+]}
+]},
+{day:7,fasting:16,count:3,meals:[
+{name:'Almoço',time:'12:00',carbs:true,cal:'450',foods:[
+{name:'4 ovos',amt:'4 un',subs:[{name:'200g frango',amt:'200g'}]},
+{name:'90g batata doce',amt:'90g',subs:[{name:'Arroz',amt:'60g'}]},
+{name:'1 col azeite',amt:'5g',subs:[{name:'Nozes',amt:'7g'}]}
+]},
+{name:'Lanche',time:'15:00',carbs:true,cal:'350',foods:[
+{name:'100g frango',amt:'100g',subs:[{name:'Peixe',amt:'120g'}]},
+{name:'90g batata-doce',amt:'90g',subs:[{name:'Arroz',amt:'60g'}]}
+]},
+{name:'Jantar',time:'20:00',carbs:false,cal:'350-400',foods:[
+{name:'120g peixe',amt:'120g',subs:[{name:'Frango',amt:'100g'}]},
+{name:'1 col.sopa azeite',amt:'15g',subs:[{name:'Nozes',amt:'26g'}]}
+]}
+]}
+];
+
+const WEEK2_DAYS=[
+{day:1,fasting:14,count:3,meals:[
+{name:'Café da Manhã',time:'10:00',carbs:true,cal:'300',foods:[
+{name:'Café',amt:'200ml',subs:[{name:'Chá (erva doce, hortelã, verde, gengibre)',amt:'200ml'},{name:'Chimarrão',amt:'200ml'}]},
+{name:'Torrada fermentação',amt:'15g',subs:[{name:'Pão fermentação multigrãos',amt:'25g'},{name:'Cuscuz de milho',amt:'0.5 porção (35g)'}]},
+{name:'2 ovos cozidos',amt:'2 un (100g)',subs:[{name:'Ovo mexido',amt:'2 un (100g)'},{name:'Carne desfiada',amt:'3 col sopa (54g)'},{name:'Frango desfiado',amt:'4 col sopa (80g)'},{name:'Grãos de lentilha',amt:'3 col servir (105g)'},{name:'Grão de soja',amt:'2.5 col servir (75g)'}]},
+{name:'Queijo prato',amt:'15g',subs:[{name:'Queijo minas frescal',amt:'30g'},{name:'Queijo minas meia cura',amt:'0.5 fatia (15g)'},{name:'Tofu',amt:'2 fatias (50g)'}]},
+{name:'Abacate',amt:'45g',subs:[{name:'Coco pequeno',amt:'7.5g'},{name:'Bacon',amt:'10g'},{name:'Óleo de coco',amt:'5ml'}]},
+{name:'Canela em pó',amt:'4g',subs:[{name:'Cacau em pó',amt:'2g'},{name:'Gengibre em pó',amt:'2g'},{name:'Cominho em pó',amt:'1g'}]}
+]},
+{name:'Almoço',time:'13:00',carbs:true,cal:'570',foods:[
+{name:'Alface crespa',amt:'20g',subs:[{name:'Agrião (agrião dágua)',amt:'2 col sopa picado (14g)'},{name:'Acelga',amt:'3 folhas pequenas (9g)'},{name:'Repolho branco cru',amt:'3 col sopa (30g)'}]},
+{name:'Pepino',amt:'36g',subs:[{name:'Cebola',amt:'1 col sopa picada (10g)'},{name:'Pimentão',amt:'1 col sopa picado (20g)'},{name:'Jiló',amt:'1 col sopa (60g)'}]},
+{name:'Tomate cereja',amt:'100g',subs:[{name:'Tomate',amt:'4 fatias (60g)'},{name:'Maxixe cozido',amt:'1 col servir rasa (55g)'},{name:'Palmito em conserva',amt:'3 col sopa (45g)'}]},
+{name:'Azeite extravirgem',amt:'5ml',subs:[{name:'Óleo de coco',amt:'5ml'},{name:'Óleo de gergelim',amt:'5ml'}]},
+{name:'Carne (acém, contrafilé, costela, músculo, paleta, peito)',amt:'135g',subs:[{name:'Carne (alcatra, contrafilé, coxão mole, filé mignon, lagarto, patinho)',amt:'1.5 bife (165g)'},{name:'Carne moída refogada',amt:'5 col sopa (125g)'},{name:'Asa de frango com pele assada',amt:'1.5 pedaço (165g)'},{name:'Peito de frango grelhado',amt:'2 filés (200g)'},{name:'Coxa de frango assada',amt:'1.5 unidade (165g)'},{name:'Lombo de porco assado',amt:'1.5 pedaços (165g)'},{name:'Omelete simples',amt:'3 unidades (195g)'},{name:'Proteína de soja texturizada hidratada',amt:'6 col sopa (180g)'},{name:'Hambúrguer vegetal sabor costela (Plant Plus)',amt:'1.5 unidade (150g)'}]},
+{name:'Abóbora cabotiã',amt:'72g',subs:[{name:'Cenoura cozida',amt:'3 col arroz picada (120g)'},{name:'Beterraba cozida',amt:'3 col arroz (114g)'},{name:'Berinjela cozida',amt:'2 col servir (150g)'},{name:'Nabo cozido',amt:'3 col servir (120g)'},{name:'Abobrinha italiana (abobrinha verde)',amt:'4 col arroz rasa (140g)'}]},
+{name:'Grão de bico cozido',amt:'82.5g',subs:[{name:'Feijão preto cozido',amt:'4 col servir (140g)'},{name:'Grão de soja cozido',amt:'2 col servir (60g)'},{name:'Feijão carioca cozido',amt:'4 col servir (140g)'}]},
+{name:'Brigadeiro',amt:'15g',subs:[{name:'Abacaxi',amt:'1 fatia (75g)'},{name:'Laranja',amt:'1 unidade pequena (90g)'},{name:'Chocolate ao leite (Lacta ou similar)',amt:'1 quadrado (6g)'}]}
+]},
+{name:'Jantar',time:'20:00',carbs:false,cal:'450',foods:[
+{name:'Alface crespa',amt:'20g',subs:[{name:'Agrião (agrião dágua)',amt:'2 col sopa picado (14g)'},{name:'Acelga',amt:'3 folhas pequenas (9g)'},{name:'Repolho branco cru',amt:'3 col sopa (30g)'}]},
+{name:'Pepino',amt:'36g',subs:[{name:'Cebola',amt:'1 col sopa picada (10g)'},{name:'Pimentão',amt:'1 col sopa picado (20g)'},{name:'Jiló',amt:'1 col sopa (60g)'}]},
+{name:'Tomate cereja',amt:'100g',subs:[{name:'Tomate',amt:'4 fatias (60g)'},{name:'Maxixe cozido',amt:'1 col servir rasa (55g)'},{name:'Palmito em conserva',amt:'3 col sopa (45g)'}]},
+{name:'Carne (acém, contrafilé, costela, músculo, paleta, peito)',amt:'135g',subs:[{name:'Carne (alcatra, contrafilé, coxão mole, filé mignon, lagarto, patinho)',amt:'1.5 bife (165g)'},{name:'Carne moída refogada',amt:'5 col sopa (125g)'},{name:'Asa de frango com pele assada',amt:'1.5 pedaço (165g)'},{name:'Peito de frango grelhado',amt:'2 filés (200g)'},{name:'Coxa de frango assada',amt:'1.5 unidade (165g)'},{name:'Lombo de porco assado',amt:'1.5 pedaços (165g)'},{name:'Omelete simples',amt:'3 unidades (195g)'},{name:'Proteína de soja texturizada hidratada',amt:'6 col sopa (180g)'},{name:'Hambúrguer vegetal sabor costela (Plant Plus)',amt:'1.5 unidade (150g)'}]},
+{name:'Abóbora cabotiã',amt:'36g',subs:[{name:'Cenoura cozida',amt:'1.5 col arroz picada (60g)'},{name:'Beterraba cozida',amt:'1.5 col arroz (57g)'},{name:'Berinjela cozida',amt:'1 col servir (75g)'},{name:'Nabo cozido',amt:'1.5 col servir (60g)'},{name:'Abobrinha italiana (abobrinha verde)',amt:'2 col arroz rasa (70g)'}]},
+{name:'Grão de bico cozido',amt:'55g',subs:[{name:'Feijão preto cozido',amt:'2.5 col servir (86.4g)'},{name:'Grão de soja cozido',amt:'1.5 col servir (46.2g)'},{name:'Feijão carioca cozido',amt:'2.5 col servir (86.4g)'}]}
+]}
+]},
+{day:2,fasting:16,count:3,meals:[
+{name:'Café da Manhã',time:'10:00',carbs:true,cal:'300',foods:[
+{name:'Café',amt:'200ml',subs:[{name:'Chá (erva doce, hortelã, verde, gengibre)',amt:'200ml'},{name:'Chimarrão',amt:'200ml'}]},
+{name:'Torrada fermentação',amt:'15g',subs:[{name:'Pão fermentação multigrãos',amt:'25g'},{name:'Cuscuz de milho',amt:'0.5 porção (35g)'}]},
+{name:'2 ovos cozidos',amt:'2 un (100g)',subs:[{name:'Ovo mexido',amt:'2 un (100g)'},{name:'Carne desfiada',amt:'3 col sopa (54g)'},{name:'Frango desfiado',amt:'4 col sopa (80g)'}]},
+{name:'Queijo prato',amt:'15g',subs:[{name:'Queijo minas frescal',amt:'30g'},{name:'Tofu',amt:'2 fatias (50g)'}]},
+{name:'Abacate',amt:'45g',subs:[{name:'Coco pequeno',amt:'7.5g'},{name:'Bacon',amt:'10g'}]},
+{name:'Canela em pó',amt:'4g',subs:[{name:'Cacau em pó',amt:'2g'},{name:'Gengibre em pó',amt:'2g'}]}
+]},
+{name:'Almoço',time:'13:00',carbs:true,cal:'570',foods:[
+{name:'Alface crespa',amt:'20g',subs:[{name:'Agrião',amt:'2 col sopa (14g)'},{name:'Repolho branco',amt:'3 col sopa (30g)'}]},
+{name:'Pepino',amt:'36g',subs:[{name:'Cebola',amt:'1 col sopa (10g)'},{name:'Pimentão',amt:'1 col sopa (20g)'}]},
+{name:'Tomate cereja',amt:'100g',subs:[{name:'Tomate',amt:'4 fatias (60g)'}]},
+{name:'Azeite',amt:'5ml',subs:[{name:'Óleo de coco',amt:'5ml'}]},
+{name:'Carne',amt:'135g',subs:[{name:'Frango',amt:'2 filés (200g)'},{name:'Peixe',amt:'1.5 filé (200g)'}]},
+{name:'Abóbora cabotiã',amt:'72g',subs:[{name:'Cenoura cozida',amt:'3 col (120g)'},{name:'Beterraba',amt:'3 col (114g)'}]},
+{name:'Grão de bico',amt:'82.5g',subs:[{name:'Feijão preto',amt:'4 col (140g)'},{name:'Feijão carioca',amt:'4 col (140g)'}]},
+{name:'Brigadeiro',amt:'15g',subs:[{name:'Abacaxi',amt:'1 fatia (75g)'},{name:'Laranja',amt:'1 un pequena (90g)'}]}
+]},
+{name:'Jantar',time:'20:00',carbs:false,cal:'430',foods:[
+{name:'Couve manteiga refogada',amt:'30g',subs:[{name:'Brócolis refogado',amt:'2 col servir picado (54g)'},{name:'Espinafre refogado',amt:'2 pegadores (50g)'},{name:'Repolho branco (ou roxo) refogado',amt:'2 col servir rasa picado (70g)'}]},
+{name:'Patinho grelhado',amt:'165g',subs:[{name:'Miolo de alcatra grelhada',amt:'1.5 filé (165g)'},{name:'Maminha grelhada',amt:'2 filés (220g)'},{name:'Filé mignon grelhado',amt:'1.5 bife (150g)'},{name:'Frango à passarinho',amt:'5 unidades (125g)'},{name:'Omelete com queijo e tomate (RECEITA)',amt:'2 porções (212g)'},{name:'Rocambole vegano de quinoa e lentilha',amt:'1 porção (184g)'}]},
+{name:'Creme de abóbora low carb',amt:'48g',subs:[{name:'Creme de chuchu (RECEITA)',amt:'0.5 porção (109g)'},{name:'Legumes com castanhas no forno (RECEITA)',amt:'0.5 porção (51.5g)'},{name:'Salada de legumes cozidos no vapor',amt:'3 col servir (165g)'}]}
+]}
+]},
+{day:3,fasting:16,count:3,meals:[
+{name:'Café da Manhã',time:'10:00',carbs:true,cal:'300',foods:[
+{name:'Café',amt:'200ml',subs:[{name:'Chá',amt:'200ml'},{name:'Chimarrão',amt:'200ml'}]},
+{name:'Torrada',amt:'15g',subs:[{name:'Pão multigrãos',amt:'25g'}]},
+{name:'2 ovos',amt:'2 un',subs:[{name:'Frango',amt:'80g'},{name:'Carne',amt:'54g'}]},
+{name:'Queijo',amt:'15g',subs:[{name:'Cottage',amt:'30g'}]},
+{name:'Abacate',amt:'45g',subs:[{name:'Bacon',amt:'10g'}]}
+]},
+{name:'Almoço',time:'13:00',carbs:true,cal:'570',foods:[
+{name:'Salada verde',amt:'60g',subs:[]},
+{name:'Carne',amt:'135g',subs:[{name:'Frango',amt:'200g'},{name:'Peixe',amt:'200g'}]},
+{name:'Abóbora',amt:'72g',subs:[{name:'Cenoura',amt:'120g'}]},
+{name:'Grão de bico',amt:'82.5g',subs:[{name:'Feijão',amt:'140g'}]},
+{name:'Azeite',amt:'5ml',subs:[]},
+{name:'Sobremesa',amt:'15g',subs:[{name:'Fruta',amt:'75g'}]}
+]},
+{name:'Jantar',time:'20:00',carbs:false,cal:'450',foods:[
+{name:'Salada',amt:'60g',subs:[]},
+{name:'Carne',amt:'135g',subs:[{name:'Frango',amt:'200g'}]},
+{name:'Legumes',amt:'50g',subs:[]}
+]}
+]},
+{day:4,fasting:14,count:3,meals:[
+{name:'Café da Manhã',time:'10:00',carbs:true,cal:'300',foods:[
+{name:'Café',amt:'200ml',subs:[{name:'Chá',amt:'200ml'}]},
+{name:'Torrada',amt:'15g',subs:[{name:'Pão',amt:'25g'}]},
+{name:'2 ovos',amt:'2 un',subs:[{name:'Frango',amt:'80g'}]},
+{name:'Queijo',amt:'15g',subs:[]},
+{name:'Abacate',amt:'45g',subs:[]}
+]},
+{name:'Almoço',time:'13:00',carbs:true,cal:'570',foods:[
+{name:'Salada',amt:'60g',subs:[]},
+{name:'Carne',amt:'135g',subs:[{name:'Frango',amt:'200g'}]},
+{name:'Abóbora',amt:'72g',subs:[]},
+{name:'Grão de bico',amt:'82.5g',subs:[{name:'Feijão',amt:'140g'}]},
+{name:'Azeite',amt:'5ml',subs:[]}
+]},
+{name:'Jantar',time:'20:00',carbs:false,cal:'450',foods:[
+{name:'Salada',amt:'60g',subs:[]},
+{name:'Carne',amt:'135g',subs:[{name:'Frango',amt:'200g'}]},
+{name:'Legumes',amt:'50g',subs:[]}
+]}
+]},
+{day:5,fasting:18,count:3,meals:[
+{name:'Café da Manhã',time:'10:00',carbs:true,cal:'300',foods:[
+{name:'Café',amt:'200ml',subs:[]},
+{name:'Torrada',amt:'15g',subs:[]},
+{name:'2 ovos',amt:'2 un',subs:[{name:'Frango',amt:'80g'}]},
+{name:'Queijo',amt:'15g',subs:[]},
+{name:'Abacate',amt:'45g',subs:[]}
+]},
+{name:'Almoço',time:'13:00',carbs:true,cal:'570',foods:[
+{name:'Salada',amt:'60g',subs:[]},
+{name:'Carne',amt:'135g',subs:[{name:'Frango',amt:'200g'}]},
+{name:'Abóbora',amt:'72g',subs:[]},
+{name:'Grão de bico',amt:'82.5g',subs:[]},
+{name:'Azeite',amt:'5ml',subs:[]}
+]},
+{name:'Jantar',time:'20:00',carbs:false,cal:'430',foods:[
+{name:'Couve refogada',amt:'30g',subs:[]},
+{name:'Patinho grelhado',amt:'165g',subs:[{name:'Frango',amt:'125g'}]},
+{name:'Creme de abóbora',amt:'48g',subs:[]}
+]}
+]},
+{day:6,fasting:14,count:3,meals:[
+{name:'Café da Manhã',time:'10:00',carbs:true,cal:'300',foods:[
+{name:'Café',amt:'200ml',subs:[]},
+{name:'Torrada',amt:'15g',subs:[]},
+{name:'2 ovos',amt:'2 un',subs:[]},
+{name:'Queijo',amt:'15g',subs:[]},
+{name:'Abacate',amt:'45g',subs:[]}
+]},
+{name:'Almoço',time:'13:00',carbs:true,cal:'570',foods:[
+{name:'Salada',amt:'60g',subs:[]},
+{name:'Carne',amt:'135g',subs:[]},
+{name:'Abóbora',amt:'72g',subs:[]},
+{name:'Grão de bico',amt:'82.5g',subs:[]},
+{name:'Azeite',amt:'5ml',subs:[]}
+]},
+{name:'Jantar',time:'20:00',carbs:false,cal:'450',foods:[
+{name:'Salada',amt:'60g',subs:[]},
+{name:'Carne',amt:'135g',subs:[]},
+{name:'Legumes',amt:'50g',subs:[]}
+]}
+]},
+{day:7,fasting:14,count:3,meals:[
+{name:'Café da Manhã',time:'10:00',carbs:true,cal:'300',foods:[
+{name:'Café',amt:'200ml',subs:[]},
+{name:'Torrada',amt:'15g',subs:[]},
+{name:'2 ovos',amt:'2 un',subs:[]},
+{name:'Queijo',amt:'15g',subs:[]},
+{name:'Abacate',amt:'45g',subs:[]}
+]},
+{name:'Almoço',time:'13:00',carbs:true,cal:'570',foods:[
+{name:'Salada',amt:'60g',subs:[]},
+{name:'Carne',amt:'135g',subs:[]},
+{name:'Abóbora',amt:'72g',subs:[]},
+{name:'Grão de bico',amt:'82.5g',subs:[]},
+{name:'Azeite',amt:'5ml',subs:[]}
+]},
+{name:'Jantar',time:'20:00',carbs:false,cal:'430',foods:[
+{name:'Couve',amt:'30g',subs:[]},
+{name:'Patinho',amt:'165g',subs:[]},
+{name:'Creme abóbora',amt:'48g',subs:[]}
+]}
+]}
+];
+
+const WEEKS=[
+{week:1,days:WEEK1_DAYS.map(d=>({...d,meals:d.meals.map((m,i)=>({...m,id:'w1d'+d.day+'m'+(i+1)}))}))},
+{week:2,days:WEEK2_DAYS.map(d=>({...d,meals:d.meals.map((m,i)=>({...m,id:'w2d'+d.day+'m'+(i+1)}))}))}
+];
+
+let currentWeek=1,currentDay=1,checked={},foodData={};
+
+function load(){
+  const s=localStorage.getItem('jejum-2semanas');
+  if(s)try{checked=JSON.parse(s)}catch(e){}
+}
+
+function save(){
+  localStorage.setItem('jejum-2semanas',JSON.stringify(checked))
+}
+
+function upProg(){
+  let total=0;
+  WEEKS.forEach(w=>w.days.forEach(d=>total+=d.meals.length));
+  const c=Object.values(checked).filter(Boolean).length;
+  const p=Math.round(c/total*100);
+  document.getElementById('prog').style.width=p+'%';
+  document.getElementById('progtxt').textContent=c+' de '+total+' refeições ('+p+'%)';
+}
+
+function upDay(){
+  const w=WEEKS.find(x=>x.week===currentWeek);
+  const d=w.days.find(x=>x.day===currentDay);
+  const c=d.meals.filter(m=>checked[m.id]).length;
+  const p=Math.round(c/d.count*100);
+  document.getElementById('dprog').style.width=p+'%';
+  document.getElementById('dprogtxt').textContent=c+' de '+d.count+' concluídas';
+}
+
+function selWeek(n){
+  currentWeek=n;
+  currentDay=1;
+  renderWeek();
+  renderDay();
+  renderMeals();
+  upDay();
+}
+
+function selDay(n){
+  currentDay=n;
+  renderDay();
+  renderMeals();
+  upDay();
+}
+
+function toggleMeal(id){
+  checked[id]=!checked[id];
+  save();
+  upProg();
+  upDay();
+  renderDay();
+}
+
+function toggleDet(id){
+  const e=document.getElementById('det-'+id);
+  const a=document.getElementById('arr-'+id);
+  e.classList.toggle('show');
+  a.style.transform=e.classList.contains('show')?'rotate(180deg)':'rotate(0)';
+}
+
+function openModal(foodId){
+  const food=foodData[foodId];
+  if(!food||!food.subs||food.subs.length===0)return;
+  document.getElementById('mfn').textContent=food.name;
+  document.getElementById('mfa').textContent=food.amt;
+  document.getElementById('subs').innerHTML=food.subs.map(x=>
+    '<div style="padding:16px;border-radius:12px;border:1px solid #e5e7eb;margin-bottom:8px;cursor:pointer">'+
+    '<div style="display:flex;gap:12px">'+
+    '<span>🔄</span><div>'+
+    '<p style="font-weight:500">'+x.name+'</p>'+
+    '<p style="font-size:14px;color:#ea580c;margin-top:4px">'+x.amt+'</p>'+
+    '</div></div></div>'
+  ).join('');
+  document.getElementById('modal').classList.add('show');
+}
+
+function closeModal(){
+  document.getElementById('modal').classList.remove('show');
+}
+
+function renderWeek(){
+  document.getElementById('week-sel').innerHTML=WEEKS.map(w=>
+    '<button onclick="selWeek('+w.week+')" class="week-btn '+(w.week===currentWeek?'week-active':'week-inactive')+'">Semana '+w.week+'</button>'
+  ).join('');
+  document.getElementById('week-label').textContent=currentWeek;
+  document.getElementById('curr-week').textContent=currentWeek;
+}
+
+function renderDay(){
+  const w=WEEKS.find(x=>x.week===currentWeek);
+  document.getElementById('days').innerHTML=w.days.map(d=>{
+    const c=d.meals.filter(m=>checked[m.id]).length;
+    const p=Math.round(c/d.count*100);
+    return '<button onclick="selDay('+d.day+')" class="day-btn '+(d.day===currentDay?'day-active':'day-inactive')+'">'+
+      d.day+
+      (p>0&&p<100?'<div style="position:absolute;bottom:4px;left:4px;right:4px;height:4px;border-radius:999px;overflow:hidden;background:'+(d.day===currentDay?'rgba(255,255,255,.3)':'#e5e7eb')+'"><div style="width:'+p+'%;height:100%;background:'+(d.day===currentDay?'white':'#ea580c')+'"></div></div>':'')+
+      (p===100?'<div style="position:absolute;top:-4px;right:-4px;width:20px;height:20px;background:#22c55e;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:12px">✓</div>':'')+
+      '</button>';
+  }).join('');
+}
+
+function renderMeals(){
+  const w=WEEKS.find(x=>x.week===currentWeek);
+  const d=w.days.find(x=>x.day===currentDay);
+  document.getElementById('dnum').textContent=d.day;
+  document.getElementById('dinfo').textContent='🕐 Jejum '+d.fasting+'h • '+d.count+' refeições';
+  foodData={};
+  let foodIdCounter=0;
+  document.getElementById('meals').innerHTML=d.meals.map(m=>{
+    return '<div class="card">'+
+      '<div class="meal-head" onclick="toggleDet(\''+m.id+'\')">'+
+      '<div style="display:flex;align-items:center;gap:12px;flex:1">'+
+      '<input type="checkbox" class="checkbox" '+(checked[m.id]?'checked':'')+' onclick="event.stopPropagation();toggleMeal(\''+m.id+'\')"/>'+
+      '<div style="flex:1">'+
+      '<div style="display:flex;gap:8px;margin-bottom:4px">'+
+      '<h4 style="font-weight:600">'+m.name+'</h4>'+
+      '<span style="font-size:12px;padding:4px 8px;border-radius:12px;background:'+(m.carbs?'#dbeafe':'#f3f4f6')+';color:'+(m.carbs?'#1d4ed8':'#374151')+'">'+(m.carbs?'com carbos':'sem carbos')+'</span>'+
+      '</div>'+
+      '<div style="font-size:14px;color:#4b5563">'+
+      '<span>🕐 '+m.time+'</span> '+
+      '<span style="color:#ea580c">'+m.cal+'</span>'+
+      '</div></div></div>'+
+      '<span id="arr-'+m.id+'" style="color:#ea580c;transition:transform .2s">▼</span>'+
+      '</div>'+
+      '<div id="det-'+m.id+'" class="meal-det">'+
+      m.foods.map(f=>{
+        const foodId='food_'+(foodIdCounter++);
+        foodData[foodId]=f;
+        return '<div class="food '+(f.subs.length?'food-rep':'food-static')+'" '+(f.subs.length?'onclick="openModal(\''+foodId+'\')"':'')+ '>'+
+          '<div style="display:flex;justify-content:space-between">'+
+          '<div style="flex:1">'+
+          '<p style="font-weight:500;font-size:14px">'+f.name+'</p>'+
+          '<p style="font-size:12px;color:#4b5563;margin-top:4px">'+f.amt+'</p>'+
+          '</div>'+
+          (f.subs.length?'<div style="color:#ea580c;font-size:12px;display:flex;align-items:center;gap:4px"><span>🔄</span><span>'+f.subs.length+'</span></div>':'')+
+          '</div></div>';
+      }).join('')+
+      '</div></div>';
+  }).join('');
+}
+
+load();
+renderWeek();
+renderDay();
+renderMeals();
+upProg();
+upDay();
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('data:text/javascript;base64,c2VsZi5hZGRFdmVudExpc3RlbmVyKCdpbnN0YWxsJyxmdW5jdGlvbihlKXtlLndhaXRVbnRpbChzZWxmLnNraXBXYWl0aW5nKCkpfSk7c2VsZi5hZGRFdmVudExpc3RlbmVyKCdmZXRjaCcsZnVuY3Rpb24oZSl7ZS5yZXNwb25kV2l0aChmZXRjaChlLnJlcXVlc3QpKX0p');
+}
+</script>
+</body>
+</html>
